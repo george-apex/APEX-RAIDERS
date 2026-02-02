@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>APEX RAIDERS</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #1a1a2e;
+      overflow: hidden;
+      font-family: 'Courier New', monospace;
+      color: white;
+    }
+
+    #gameCanvas {
+      display: block;
+      margin: 0 auto;
+      background: #0f0f1a;
+    }
+
+    #hud {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      pointer-events: none;
+    }
+
+    .hud-item {
+      margin-bottom: 10px;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 10px 15px;
+      border-radius: 5px;
+      border: 2px solid #333;
+    }
+
+    #hp-bar {
+      width: 200px;
+      height: 20px;
+      background: #333;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    #hp-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #e74c3c, #c0392b);
+      transition: width 0.2s;
+    }
+
+    #weapon-info {
+      font-size: 14px;
+    }
+
+    #bandage-info {
+      font-size: 14px;
+    }
+
+    #loot-panel {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.9);
+      border: 3px solid #555;
+      border-radius: 10px;
+      padding: 20px;
+      display: none;
+      min-width: 400px;
+    }
+
+    #loot-panel h2 {
+      margin-bottom: 15px;
+      text-align: center;
+      color: #f1c40f;
+    }
+
+    .loot-section {
+      margin-bottom: 15px;
+    }
+
+    .loot-section h3 {
+      font-size: 12px;
+      color: #aaa;
+      margin-bottom: 5px;
+    }
+
+    .loot-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .loot-item {
+      width: 60px;
+      height: 60px;
+      background: #222;
+      border: 2px solid #444;
+      border-radius: 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 10px;
+      text-align: center;
+      padding: 2px;
+    }
+
+    .loot-item:hover {
+      border-color: #f1c40f;
+    }
+
+    .loot-item.common { border-color: #9A9A9A; }
+    .loot-item.uncommon { border-color: #2ECC71; }
+    .loot-item.rare { border-color: #3498DB; }
+    .loot-item.legendary { border-color: #F1C40F; }
+
+    #death-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    #death-screen h1 {
+      font-size: 48px;
+      color: #e74c3c;
+      margin-bottom: 20px;
+    }
+
+    #respawn-btn {
+      padding: 15px 30px;
+      font-size: 18px;
+      background: #e74c3c;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    #respawn-btn:hover {
+      background: #c0392b;
+    }
+
+    #respawn-btn:disabled {
+      background: #555;
+      cursor: not-allowed;
+    }
+
+    #inventory-panel {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.9);
+      border: 3px solid #555;
+      border-radius: 10px;
+      padding: 20px;
+      display: none;
+      min-width: 600px;
+    }
+
+    #inventory-panel h2 {
+      margin-bottom: 15px;
+      text-align: center;
+      color: #f1c40f;
+    }
+
+    .inventory-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .inventory-column {
+      background: #1a1a1a;
+      padding: 10px;
+      border-radius: 5px;
+    }
+
+    .inventory-column h3 {
+      font-size: 12px;
+      color: #aaa;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .slot {
+      width: 100%;
+      height: 50px;
+      background: #222;
+      border: 2px solid #444;
+      border-radius: 5px;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 10px;
+      text-align: center;
+      padding: 2px;
+    }
+
+    .slot:hover {
+      border-color: #f1c40f;
+    }
+
+    .slot.common { border-color: #9A9A9A; }
+    .slot.uncommon { border-color: #2ECC71; }
+    .slot.rare { border-color: #3498DB; }
+    .slot.legendary { border-color: #F1C40F; }
+
+    #controls-hint {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 10px 15px;
+      border-radius: 5px;
+      font-size: 12px;
+      pointer-events: none;
+    }
+
+    #airdrop-indicator {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 24px;
+      color: #f1c40f;
+      text-shadow: 0 0 10px #f1c40f;
+      display: none;
+      pointer-events: none;
+    }
+
+    #hitmarker {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 30px;
+      color: #fff;
+      text-shadow: 0 0 5px #fff;
+      display: none;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="hud">
+    <div class="hud-item">
+      <div id="hp-bar"><div id="hp-fill"></div></div>
+    </div>
+    <div class="hud-item" id="weapon-info">
+      Weapon: - | Ammo: -/-
+    </div>
+    <div class="hud-item" id="bandage-info">
+      Bandages: 0 [H]
+    </div>
+  </div>
+
+  <div id="loot-panel">
+    <h2>LOOT</h2>
+    <div class="loot-section">
+      <h3>Ground</h3>
+      <div class="loot-items" id="loot-items"></div>
+    </div>
+    <p style="text-align: center; font-size: 12px; color: #888;">Click to pick up | G to quick equip</p>
+  </div>
+
+  <div id="inventory-panel">
+    <h2>INVENTORY [E]</h2>
+    <div class="inventory-grid">
+      <div class="inventory-column">
+        <h3>EQUIPPED</h3>
+        <div class="slot" id="slot-equipped" onclick="equipFromSlot('equipped')">-</div>
+        <div class="slot" id="slot-secondary" onclick="equipFromSlot('secondary')">-</div>
+      </div>
+      <div class="inventory-column">
+        <h3>INVENTORY</h3>
+        <div id="inventory-slots"></div>
+      </div>
+      <div class="inventory-column">
+        <h3>STASH</h3>
+        <div id="stash-slots"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="death-screen">
+    <h1>YOU DIED</h1>
+    <button id="respawn-btn" disabled>RESPAWN (3)</button>
+  </div>
+
+  <div id="controls-hint">
+    WASD: Move | Mouse: Aim | Click: Shoot | R: Reload | F: Interact | E: Inventory | Q: Swap | H: Heal
+  </div>
+
+  <div id="airdrop-indicator">⚠️ AIRDROP INCOMING</div>
+  <div id="hitmarker">✕</div>
+
+  <script src="game.js"></script>
+</body>
+</html>
