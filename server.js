@@ -321,10 +321,10 @@ const WEAPONS = {
 };
 
 const BASES = [
-  { id: 0, x: 8, y: 8, width: 4, height: 4, doorX: 9, doorY: 12 },
-  { id: 1, x: 112, y: 8, width: 4, height: 4, doorX: 113, doorY: 12 },
-  { id: 2, x: 8, y: 112, width: 4, height: 4, doorX: 9, doorY: 111 },
-  { id: 3, x: 112, y: 112, width: 4, height: 4, doorX: 113, doorY: 111 }
+  { id: 0, x: 60, y: 6, width: 4, height: 4, doorX: 61, doorY: 10 },
+  { id: 1, x: 60, y: 114, width: 4, height: 4, doorX: 61, doorY: 113 },
+  { id: 2, x: 6, y: 54, width: 4, height: 4, doorX: 10, doorY: 58 },
+  { id: 3, x: 114, y: 54, width: 4, height: 4, doorX: 113, doorY: 58 }
 ];
 
 let map = [];
@@ -347,97 +347,333 @@ function generateMap() {
     }
   }
 
-  for (let y = 0; y < MAP_HEIGHT; y++) {
+  for (let x = 14; x <= 109; x++) {
+    map[60][x] = TILE_TYPES.RIVER;
+    map[61][x] = TILE_TYPES.RIVER;
+  }
+
+  for (let y = 14; y <= 109; y++) {
     map[y][62] = TILE_TYPES.RIVER;
+    map[y][63] = TILE_TYPES.RIVER;
   }
 
-  for (let x = 0; x < MAP_WIDTH; x++) {
-    map[62][x] = TILE_TYPES.RIVER;
-  }
-
-  map[62][62] = TILE_TYPES.RIVER;
-
-  const bridgePositions = [
-    { x: 62, y: 30 }, { x: 62, y: 31 },
-    { x: 62, y: 93 }, { x: 62, y: 94 },
-    { x: 30, y: 62 }, { x: 31, y: 62 },
-    { x: 93, y: 62 }, { x: 94, y: 62 }
+  const hBridges = [
+    { x: 30, y: 60 }, { x: 31, y: 60 }, { x: 32, y: 60 }, { x: 33, y: 60 },
+    { x: 30, y: 61 }, { x: 31, y: 61 }, { x: 32, y: 61 }, { x: 33, y: 61 },
+    { x: 60, y: 60 }, { x: 61, y: 60 }, { x: 62, y: 60 }, { x: 63, y: 60 }, { x: 64, y: 60 }, { x: 65, y: 60 },
+    { x: 60, y: 61 }, { x: 61, y: 61 }, { x: 62, y: 61 }, { x: 63, y: 61 }, { x: 64, y: 61 }, { x: 65, y: 61 },
+    { x: 90, y: 60 }, { x: 91, y: 60 }, { x: 92, y: 60 }, { x: 93, y: 60 },
+    { x: 90, y: 61 }, { x: 91, y: 61 }, { x: 92, y: 61 }, { x: 93, y: 61 }
   ];
 
-  bridgePositions.forEach(pos => {
-    map[pos.y][pos.x] = TILE_TYPES.BRIDGE;
+  const vBridges = [
+    { x: 62, y: 30 }, { x: 62, y: 31 }, { x: 62, y: 32 }, { x: 62, y: 33 },
+    { x: 63, y: 30 }, { x: 63, y: 31 }, { x: 63, y: 32 }, { x: 63, y: 33 },
+    { x: 62, y: 60 }, { x: 62, y: 61 }, { x: 62, y: 62 }, { x: 62, y: 63 }, { x: 62, y: 64 }, { x: 62, y: 65 },
+    { x: 63, y: 60 }, { x: 63, y: 61 }, { x: 63, y: 62 }, { x: 63, y: 63 }, { x: 63, y: 64 }, { x: 63, y: 65 },
+    { x: 62, y: 90 }, { x: 62, y: 91 }, { x: 62, y: 92 }, { x: 62, y: 93 },
+    { x: 63, y: 90 }, { x: 63, y: 91 }, { x: 63, y: 92 }, { x: 63, y: 93 }
+  ];
+
+  [...hBridges, ...vBridges].forEach(pos => {
+    if (pos.y >= 0 && pos.y < MAP_HEIGHT && pos.x >= 0 && pos.x < MAP_WIDTH) {
+      map[pos.y][pos.x] = TILE_TYPES.BRIDGE;
+    }
   });
 
-  const ruinPositions = [
-    { x: 20, y: 20, w: 6, h: 6 },
-    { x: 98, y: 20, w: 6, h: 6 },
-    { x: 20, y: 98, w: 6, h: 6 },
-    { x: 98, y: 98, w: 6, h: 6 },
-    { x: 50, y: 50, w: 8, h: 8 },
-    { x: 66, y: 50, w: 8, h: 8 },
-    { x: 50, y: 66, w: 8, h: 8 },
-    { x: 66, y: 66, w: 8, h: 8 }
+  for (let x = 60; x <= 65; x++) {
+    for (let y = 60; y <= 65; y++) {
+      if (x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT) {
+        map[y][x] = TILE_TYPES.GROUND;
+      }
+    }
+  }
+
+  const treeClusters = [
+    { x: 18, y: 18, w: 9, h: 9, density: 0.4 },
+    { x: 34, y: 10, w: 11, h: 9, density: 0.35 },
+    { x: 10, y: 34, w: 7, h: 11, density: 0.35 }
   ];
 
-  ruinPositions.forEach(ruin => {
-    for (let y = ruin.y; y < ruin.y + ruin.h; y++) {
-      for (let x = ruin.x; x < ruin.x + ruin.w; x++) {
-        if (y >= 0 && y < MAP_HEIGHT && x >= 0 && x < MAP_WIDTH) {
-          map[y][x] = TILE_TYPES.RUIN_FLOOR;
+  treeClusters.forEach(cluster => {
+    for (let y = cluster.y; y < cluster.y + cluster.h; y++) {
+      for (let x = cluster.x; x < cluster.x + cluster.w; x++) {
+        if (x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT) {
+          const seed = (x * 374761393 + y * 668265263) % 100;
+          if (seed < cluster.density * 100) {
+            map[y][x] = TILE_TYPES.TREE;
+          }
         }
       }
     }
   });
 
-  for (let y = 0; y < MAP_HEIGHT; y++) {
-    for (let x = 0; x < MAP_WIDTH; x++) {
-      if (map[y][x] === TILE_TYPES.GROUND) {
-        const seed = (x * 374761393 + y * 668265263) % 1000;
-        if (seed < 80) {
+  const bushPatches = [
+    { x: 20, y: 28, w: 5, h: 5 },
+    { x: 40, y: 22, w: 7, h: 5 },
+    { x: 12, y: 48, w: 5, h: 5 }
+  ];
+
+  bushPatches.forEach(patch => {
+    for (let y = patch.y; y < patch.y + patch.h; y++) {
+      for (let x = patch.x; x < patch.x + patch.w; x++) {
+        if (x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT) {
           map[y][x] = TILE_TYPES.BUSH;
-        } else if (seed >= 80 && seed < 130) {
-          map[y][x] = TILE_TYPES.TREE;
-        } else if (seed >= 130 && seed < 170) {
-          map[y][x] = TILE_TYPES.FENCE;
         }
+      }
+    }
+  });
+
+  const huntingLodge = { x: 28, y: 34, w: 9, h: 9 };
+  for (let y = huntingLodge.y; y < huntingLodge.y + huntingLodge.h; y++) {
+    for (let x = huntingLodge.x; x < huntingLodge.x + huntingLodge.w; x++) {
+      if (x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT) {
+        map[y][x] = TILE_TYPES.RUIN_FLOOR;
       }
     }
   }
 
-  ruinPositions.forEach(ruin => {
-    for (let x = ruin.x; x < ruin.x + ruin.w; x++) {
-      if (ruin.y > 0) {
-        const seed = (x * 374761393 + (ruin.y - 1) * 668265263) % 100;
-        if (seed < 70) {
-          map[ruin.y - 1][x] = TILE_TYPES.FULL_WALL;
-        } else if (seed < 85) {
-          map[ruin.y - 1][x] = TILE_TYPES.HALF_WALL;
+  for (let x = huntingLodge.x; x < huntingLodge.x + huntingLodge.w; x++) {
+    if (huntingLodge.y > 0) map[huntingLodge.y - 1][x] = TILE_TYPES.FULL_WALL;
+    if (huntingLodge.y + huntingLodge.h < MAP_HEIGHT) map[huntingLodge.y + huntingLodge.h][x] = TILE_TYPES.FULL_WALL;
+  }
+  for (let y = huntingLodge.y; y < huntingLodge.y + huntingLodge.h; y++) {
+    if (huntingLodge.x > 0) map[y][huntingLodge.x - 1] = TILE_TYPES.FULL_WALL;
+    if (huntingLodge.x + huntingLodge.w < MAP_WIDTH) map[y][huntingLodge.x + huntingLodge.w] = TILE_TYPES.FULL_WALL;
+  }
+  map[huntingLodge.y][32] = TILE_TYPES.GROUND;
+  map[huntingLodge.y][33] = TILE_TYPES.GROUND;
+  map[huntingLodge.y][34] = TILE_TYPES.GROUND;
+  map[39][huntingLodge.x + huntingLodge.w] = TILE_TYPES.GROUND;
+
+  for (let x = 30; x <= 34; x++) map[38][x] = TILE_TYPES.HALF_WALL;
+  for (let y = 36; y <= 40; y++) map[y][33] = TILE_TYPES.HALF_WALL;
+
+  const fenceLines = [
+    { x1: 78, x2: 104, y: 22 },
+    { x1: 84, x2: 110, y: 34 },
+    { y1: 10, y2: 26, x: 92 }
+  ];
+
+  fenceLines.forEach(line => {
+    if (line.y !== undefined) {
+      for (let x = line.x1; x <= line.x2; x++) {
+        if (x >= 0 && x < MAP_WIDTH && line.y >= 0 && line.y < MAP_HEIGHT) {
+          map[line.y][x] = TILE_TYPES.FENCE;
         }
       }
-      if (ruin.y + ruin.h < MAP_HEIGHT) {
-        const seed = (x * 374761393 + (ruin.y + ruin.h) * 668265263) % 100;
-        if (seed < 70) {
-          map[ruin.y + ruin.h][x] = TILE_TYPES.FULL_WALL;
-        } else if (seed < 85) {
-          map[ruin.y + ruin.h][x] = TILE_TYPES.HALF_WALL;
+    } else {
+      for (let y = line.y1; y <= line.y2; y++) {
+        if (y >= 0 && y < MAP_HEIGHT && line.x >= 0 && line.x < MAP_WIDTH) {
+          map[y][line.x] = TILE_TYPES.FENCE;
         }
       }
     }
-    for (let y = ruin.y; y < ruin.y + ruin.h; y++) {
-      if (ruin.x > 0) {
-        const seed = ((ruin.x - 1) * 374761393 + y * 668265263) % 100;
-        if (seed < 70) {
-          map[y][ruin.x - 1] = TILE_TYPES.FULL_WALL;
-        } else if (seed < 85) {
-          map[y][ruin.x - 1] = TILE_TYPES.HALF_WALL;
+  });
+
+  const containerYard = { x: 76, y: 12, w: 37, h: 29 };
+  for (let y = containerYard.y; y < containerYard.y + containerYard.h; y++) {
+    for (let x = containerYard.x; x < containerYard.x + containerYard.w; x++) {
+      if (x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT) {
+        map[y][x] = TILE_TYPES.RUIN_FLOOR;
+      }
+    }
+  }
+
+  const containers = [
+    { x: 80, y: 16, w: 5, h: 3 },
+    { x: 88, y: 16, w: 5, h: 3 },
+    { x: 96, y: 16, w: 5, h: 3 },
+    { x: 84, y: 24, w: 5, h: 3 },
+    { x: 92, y: 24, w: 5, h: 3 },
+    { x: 100, y: 24, w: 5, h: 3 }
+  ];
+
+  containers.forEach(c => {
+    for (let y = c.y; y < c.y + c.h; y++) {
+      for (let x = c.x; x < c.x + c.w; x++) {
+        if (x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT) {
+          map[y][x] = TILE_TYPES.FULL_WALL;
         }
       }
-      if (ruin.x + ruin.w < MAP_WIDTH) {
-        const seed = ((ruin.x + ruin.w) * 374761393 + y * 668265263) % 100;
-        if (seed < 70) {
-          map[y][ruin.x + ruin.w] = TILE_TYPES.FULL_WALL;
-        } else if (seed < 85) {
-          map[y][ruin.x + ruin.w] = TILE_TYPES.HALF_WALL;
+    }
+  });
+
+  map[containerYard.y][containerYard.x + 18] = TILE_TYPES.GROUND;
+  for (let x = containerYard.x + 17; x <= containerYard.x + 19; x++) map[containerYard.y + containerYard.h][x] = TILE_TYPES.HALF_WALL;
+
+  for (let x = 78; x <= 82; x++) map[30][x] = TILE_TYPES.HALF_WALL;
+  for (let x = 106; x <= 110; x++) map[30][x] = TILE_TYPES.HALF_WALL;
+
+  const bushCorridors = [
+    { x: 18, y: 70, w: 5, h: 29 },
+    { x: 28, y: 84, w: 5, h: 27 },
+    { x: 40, y: 72, w: 5, h: 25 }
+  ];
+
+  bushCorridors.forEach(corridor => {
+    for (let y = corridor.y; y < corridor.y + corridor.h; y++) {
+      for (let x = corridor.x; x < corridor.x + corridor.w; x++) {
+        if (x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT) {
+          map[y][x] = TILE_TYPES.BUSH;
+        }
+      }
+    }
+  });
+
+  const shack1 = { x: 12, y: 86, w: 7, h: 7 };
+  for (let y = shack1.y; y < shack1.y + shack1.h; y++) {
+    for (let x = shack1.x; x < shack1.x + shack1.w; x++) {
+      if (x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT) {
+        map[y][x] = TILE_TYPES.RUIN_FLOOR;
+      }
+    }
+  }
+  for (let x = shack1.x; x < shack1.x + shack1.w; x++) {
+    if (shack1.y > 0) map[shack1.y - 1][x] = TILE_TYPES.FULL_WALL;
+    if (shack1.y + shack1.h < MAP_HEIGHT) map[shack1.y + shack1.h][x] = TILE_TYPES.FULL_WALL;
+  }
+  for (let y = shack1.y; y < shack1.y + shack1.h; y++) {
+    if (shack1.x > 0) map[y][shack1.x - 1] = TILE_TYPES.FULL_WALL;
+    if (shack1.x + shack1.w < MAP_WIDTH) map[y][shack1.x + shack1.w] = TILE_TYPES.FULL_WALL;
+  }
+  map[shack1.y][shack1.x + 3] = TILE_TYPES.GROUND;
+  for (let x = shack1.x + 2; x <= shack1.x + 4; x++) map[shack1.y + shack1.h][x] = TILE_TYPES.HALF_WALL;
+
+  const shack2 = { x: 46, y: 100, w: 9, h: 9 };
+  for (let y = shack2.y; y < shack2.y + shack2.h; y++) {
+    for (let x = shack2.x; x < shack2.x + shack2.w; x++) {
+      if (x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT) {
+        map[y][x] = TILE_TYPES.RUIN_FLOOR;
+      }
+    }
+  }
+  for (let x = shack2.x; x < shack2.x + shack2.w; x++) {
+    if (shack2.y > 0) map[shack2.y - 1][x] = TILE_TYPES.FULL_WALL;
+    if (shack2.y + shack2.h < MAP_HEIGHT) map[shack2.y + shack2.h][x] = TILE_TYPES.FULL_WALL;
+  }
+  for (let y = shack2.y; y < shack2.y + shack2.h; y++) {
+    if (shack2.x > 0) map[y][shack2.x - 1] = TILE_TYPES.FULL_WALL;
+    if (shack2.x + shack2.w < MAP_WIDTH) map[y][shack2.x + shack2.w] = TILE_TYPES.FULL_WALL;
+  }
+  map[shack2.y][shack2.x + 4] = TILE_TYPES.GROUND;
+  for (let x = shack2.x + 3; x <= shack2.x + 5; x++) map[shack2.y + shack2.h][x] = TILE_TYPES.HALF_WALL;
+
+  const swTrees = [
+    { x: 8, y: 72, w: 3, h: 5 },
+    { x: 54, y: 88, w: 3, h: 5 }
+  ];
+
+  swTrees.forEach(cluster => {
+    for (let y = cluster.y; y < cluster.y + cluster.h; y++) {
+      for (let x = cluster.x; x < cluster.x + cluster.w; x++) {
+        if (x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT) {
+          const seed = (x * 374761393 + y * 668265263) % 100;
+          if (seed < 60) {
+            map[y][x] = TILE_TYPES.TREE;
+          }
+        }
+      }
+    }
+  });
+
+  const foundry = { x: 78, y: 78, w: 35, h: 35 };
+  for (let y = foundry.y; y < foundry.y + foundry.h; y++) {
+    for (let x = foundry.x; x < foundry.x + foundry.w; x++) {
+      if (x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT) {
+        map[y][x] = TILE_TYPES.RUIN_FLOOR;
+      }
+    }
+  }
+
+  for (let x = foundry.x; x < foundry.x + foundry.w; x++) {
+    if (foundry.y > 0) map[foundry.y - 1][x] = TILE_TYPES.FULL_WALL;
+    if (foundry.y + foundry.h < MAP_HEIGHT) map[foundry.y + foundry.h][x] = TILE_TYPES.FULL_WALL;
+  }
+  for (let y = foundry.y; y < foundry.y + foundry.h; y++) {
+    if (foundry.x > 0) map[y][foundry.x - 1] = TILE_TYPES.FULL_WALL;
+    if (foundry.x + foundry.w < MAP_WIDTH) map[y][foundry.x + foundry.w] = TILE_TYPES.FULL_WALL;
+  }
+  map[78][95] = TILE_TYPES.GROUND;
+  map[95][78] = TILE_TYPES.GROUND;
+  map[112][95] = TILE_TYPES.GROUND;
+  map[95][112] = TILE_TYPES.GROUND;
+
+  const foundryRooms = [
+    { x: 82, y: 82, w: 11, h: 11 },
+    { x: 98, y: 82, w: 11, h: 11 },
+    { x: 82, y: 98, w: 11, h: 11 },
+    { x: 98, y: 98, w: 11, h: 11 }
+  ];
+
+  foundryRooms.forEach(room => {
+    for (let x = room.x; x < room.x + room.w; x++) {
+      if (room.y > 0) map[room.y - 1][x] = TILE_TYPES.FULL_WALL;
+      if (room.y + room.h < MAP_HEIGHT) map[room.y + room.h][x] = TILE_TYPES.FULL_WALL;
+    }
+    for (let y = room.y; y < room.y + room.h; y++) {
+      if (room.x > 0) map[y][room.x - 1] = TILE_TYPES.FULL_WALL;
+      if (room.x + room.w < MAP_WIDTH) map[y][room.x + room.w] = TILE_TYPES.FULL_WALL;
+    }
+  });
+
+  map[82][87] = TILE_TYPES.GROUND;
+  map[82][103] = TILE_TYPES.GROUND;
+  map[98][87] = TILE_TYPES.GROUND;
+  map[98][103] = TILE_TYPES.GROUND;
+
+  for (let x = 84; x <= 106; x++) map[95][x] = TILE_TYPES.HALF_WALL;
+  for (let y = 84; y <= 106; y++) map[y][95] = TILE_TYPES.HALF_WALL;
+
+  const plaza = { x: 54, y: 54, w: 17, h: 17 };
+  for (let y = plaza.y; y < plaza.y + plaza.h; y++) {
+    for (let x = plaza.x; x < plaza.x + plaza.w; x++) {
+      if (x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT) {
+        map[y][x] = TILE_TYPES.RUIN_FLOOR;
+      }
+    }
+  }
+
+  for (let x = plaza.x; x < plaza.x + plaza.w; x++) {
+    if (plaza.y > 0) map[plaza.y - 1][x] = TILE_TYPES.FULL_WALL;
+    if (plaza.y + plaza.h < MAP_HEIGHT) map[plaza.y + plaza.h][x] = TILE_TYPES.FULL_WALL;
+  }
+  for (let y = plaza.y; y < plaza.y + plaza.h; y++) {
+    if (plaza.x > 0) map[y][plaza.x - 1] = TILE_TYPES.FULL_WALL;
+    if (plaza.x + plaza.w < MAP_WIDTH) map[y][plaza.x + plaza.w] = TILE_TYPES.FULL_WALL;
+  }
+  map[54][62] = TILE_TYPES.GROUND;
+  map[70][62] = TILE_TYPES.GROUND;
+  map[62][54] = TILE_TYPES.GROUND;
+  map[62][70] = TILE_TYPES.GROUND;
+
+  for (let x = 58; x <= 66; x++) map[62][x] = TILE_TYPES.HALF_WALL;
+  for (let y = 58; y <= 66; y++) map[y][62] = TILE_TYPES.HALF_WALL;
+
+  const bridgeCover = [
+    { x: 26, y: 58, w: 3, h: 1 },
+    { x: 35, y: 58, w: 3, h: 1 },
+    { x: 26, y: 63, w: 3, h: 1 },
+    { x: 35, y: 63, w: 3, h: 1 },
+    { x: 86, y: 58, w: 3, h: 1 },
+    { x: 95, y: 58, w: 3, h: 1 },
+    { x: 86, y: 63, w: 3, h: 1 },
+    { x: 95, y: 63, w: 3, h: 1 },
+    { x: 60, y: 26, w: 1, h: 3 },
+    { x: 60, y: 35, w: 1, h: 3 },
+    { x: 65, y: 26, w: 1, h: 3 },
+    { x: 65, y: 35, w: 1, h: 3 },
+    { x: 60, y: 86, w: 1, h: 3 },
+    { x: 60, y: 95, w: 1, h: 3 },
+    { x: 65, y: 86, w: 1, h: 3 },
+    { x: 65, y: 95, w: 1, h: 3 }
+  ];
+
+  bridgeCover.forEach(c => {
+    for (let y = c.y; y < c.y + c.h; y++) {
+      for (let x = c.x; x < c.x + c.w; x++) {
+        if (x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT) {
+          map[y][x] = TILE_TYPES.HALF_WALL;
         }
       }
     }
@@ -455,43 +691,71 @@ function generateMap() {
 }
 
 function spawnCrates() {
-  const ruinPositions = [
-    { x: 20, y: 20, w: 6, h: 6 },
-    { x: 98, y: 20, w: 6, h: 6 },
-    { x: 20, y: 98, w: 6, h: 6 },
-    { x: 98, y: 98, w: 6, h: 6 },
-    { x: 50, y: 50, w: 8, h: 8 },
-    { x: 66, y: 50, w: 8, h: 8 },
-    { x: 50, y: 66, w: 8, h: 8 },
-    { x: 66, y: 66, w: 8, h: 8 }
+  const cratePositions = [
+    { x: 30, y: 36 },
+    { x: 44, y: 24 },
+    { x: 16, y: 50 },
+    { x: 22, y: 20 },
+    { x: 82, y: 18 },
+    { x: 90, y: 26 },
+    { x: 104, y: 18 },
+    { x: 108, y: 34 },
+    { x: 92, y: 12 },
+    { x: 14, y: 90 },
+    { x: 50, y: 104 },
+    { x: 20, y: 78 },
+    { x: 44, y: 92 },
+    { x: 30, y: 108 },
+    { x: 95, y: 82 },
+    { x: 82, y: 95 },
+    { x: 108, y: 108 },
+    { x: 95, y: 112 },
+    { x: 78, y: 95 },
+    { x: 62, y: 62 }
   ];
 
-  ruinPositions.forEach(ruin => {
-    const crateX = ruin.x + Math.floor(ruin.w / 2);
-    const crateY = ruin.y + Math.floor(ruin.h / 2);
+  cratePositions.forEach(pos => {
+    const isUncommon = Math.random() < 0.3;
+    const weapon = getRandomWeapon(isUncommon ? 'uncommon' : 'common');
+    const bandages = Math.random() < 0.2 ? 1 : (Math.random() < 0.05 ? 2 : 0);
+
+    const items = [{ type: 'weapon', weaponId: weapon.id }];
+    for (let i = 0; i < bandages; i++) {
+      items.push({ type: 'bandage' });
+    }
+
     crates.push({
       id: nextLootId++,
-      x: crateX,
-      y: crateY,
+      x: pos.x,
+      y: pos.y,
       type: 'crate',
       respawnTime: 900000,
-      lastLoot: 0
+      lastLoot: 0,
+      items: items
     });
   });
 
   const rareCasePositions = [
-    { x: 58, y: 58 },
-    { x: 66, y: 66 }
+    { x: 62, y: 58 },
+    { x: 95, y: 95 },
+    { x: 108, y: 24 },
+    { x: 30, y: 40 },
+    { x: 20, y: 100 },
+    { x: 90, y: 84 }
   ];
 
   rareCasePositions.forEach(pos => {
+    const isRare = Math.random() < 0.8;
+    const weapon = getRandomWeapon(isRare ? 'rare' : 'uncommon');
+
     rareCases.push({
       id: nextLootId++,
       x: pos.x,
       y: pos.y,
       type: 'rare_case',
       respawnTime: 1200000,
-      lastLoot: 0
+      lastLoot: 0,
+      items: [{ type: 'weapon', weaponId: weapon.id }]
     });
   });
 }
@@ -528,11 +792,32 @@ function isBaseDoor(x, y) {
 }
 
 function isInBase(playerId, x, y) {
+  const bases = [
+    { x: 8, y: 8, w: 4, h: 4 },
+    { x: 112, y: 8, w: 4, h: 4 },
+    { x: 8, y: 112, w: 4, h: 4 },
+    { x: 112, y: 112, w: 4, h: 4 }
+  ];
+  const base = bases[players[playerId].baseId];
+  return x >= base.x && x < base.x + base.w &&
+         y >= base.y && y < base.y + base.h;
+}
+
+function isNearCrateServer(playerId) {
   const player = players[playerId];
-  if (!player) return false;
-  const base = BASES[player.baseId];
-  if (!base) return false;
-  return x >= base.x && x < base.x + base.width && y >= base.y && y < base.y + base.height;
+  if (!player) return null;
+
+  for (const crate of crates) {
+    if (distance(player.x, player.y, crate.x, crate.y) < 2) {
+      return crate;
+    }
+  }
+  for (const rareCase of rareCases) {
+    if (distance(player.x, player.y, rareCase.x, rareCase.y) < 2) {
+      return rareCase;
+    }
+  }
+  return null;
 }
 
 function canEnterBase(playerId, x, y) {
@@ -840,8 +1125,22 @@ function updateAirdrop(dt) {
   }
 
   if (!airdropState.active && now >= airdropState.nextDropTime) {
-    airdropState.targetX = 30 + Math.floor(Math.random() * 64);
-    airdropState.targetY = 30 + Math.floor(Math.random() * 64);
+    const tier1 = [{ x: 62, y: 62 }, { x: 60, y: 66 }, { x: 66, y: 60 }];
+    const tier2 = [{ x: 95, y: 95 }, { x: 90, y: 22 }, { x: 30, y: 38 }, { x: 14, y: 90 }];
+    const tier3 = [{ x: 31, y: 59 }, { x: 31, y: 63 }, { x: 91, y: 59 }, { x: 91, y: 63 }, { x: 62, y: 31 }];
+
+    const rand = Math.random() * 100;
+    let target;
+    if (rand < 45) {
+      target = tier1[Math.floor(Math.random() * tier1.length)];
+    } else if (rand < 80) {
+      target = tier2[Math.floor(Math.random() * tier2.length)];
+    } else {
+      target = tier3[Math.floor(Math.random() * tier3.length)];
+    }
+
+    airdropState.targetX = target.x;
+    airdropState.targetY = target.y;
     airdropState.warningTime = now;
     airdropState.landingTime = now + 60000;
     airdropState.active = true;
@@ -864,7 +1163,7 @@ function updateCrates(dt) {
   const now = Date.now();
 
   crates.forEach(crate => {
-    if (now - crate.lastLoot >= crate.respawnTime) {
+    if (crate.items.length === 0 && now - crate.lastLoot >= crate.respawnTime) {
       const isUncommon = Math.random() < 0.3;
       const weapon = getRandomWeapon(isUncommon ? 'uncommon' : 'common');
       const bandages = Math.random() < 0.2 ? 1 : (Math.random() < 0.05 ? 2 : 0);
@@ -874,18 +1173,16 @@ function updateCrates(dt) {
         items.push({ type: 'bandage' });
       }
 
-      loot.push(createLoot(crate.x, crate.y, items));
+      crate.items = items;
       crate.lastLoot = now;
     }
   });
 
   rareCases.forEach(rareCase => {
-    if (now - rareCase.lastLoot >= rareCase.respawnTime) {
+    if (rareCase.items.length === 0 && now - rareCase.lastLoot >= rareCase.respawnTime) {
       const isRare = Math.random() < 0.8;
       const weapon = getRandomWeapon(isRare ? 'rare' : 'uncommon');
-      loot.push(createLoot(rareCase.x, rareCase.y, [
-        { type: 'weapon', weaponId: weapon.id }
-      ]));
+      rareCase.items = [{ type: 'weapon', weaponId: weapon.id }];
       rareCase.lastLoot = now;
     }
   });
@@ -1018,13 +1315,13 @@ wss.on('connection', (ws) => {
           if (data.interact) {
             handleInteract(playerId);
           }
-          if (data.inventory_action) {
-            handleInventoryAction(playerId, data.inventory_action);
-          }
           if (data.respawn && player.dead && Date.now() - player.deathTime >= 3000) {
             respawnPlayer(playerId);
           }
         }
+      } else if (data.type === 'inventory_action') {
+        console.log('Received inventory_action:', data.action);
+        handleInventoryAction(playerId, data.action);
       }
     } catch (e) {
       console.error('Error parsing message:', e);
@@ -1047,18 +1344,27 @@ function handleInteract(playerId) {
       return;
     }
   }
+
   player.nearbyLoot = null;
 }
 
 function handleInventoryAction(playerId, action) {
   const player = players[playerId];
-  if (!player) return;
+  if (!player) {
+    console.log('Player not found:', playerId);
+    return;
+  }
+  console.log('Processing action:', action.type, 'for player:', playerId);
 
   if (action.type === 'pickup') {
-    const lootItem = loot.find(l => l.id === action.lootId);
-    if (!lootItem) return;
+    let lootItem = loot.find(l => l.id === action.lootId);
+    let crateItem = crates.find(c => c.id === action.lootId);
+    let rareCaseItem = rareCases.find(r => r.id === action.lootId);
 
-    const item = lootItem.items[action.itemIndex];
+    let container = lootItem || crateItem || rareCaseItem;
+    if (!container) return;
+
+    const item = container.items[action.itemIndex];
     if (!item) return;
 
     if (item.type === 'weapon') {
@@ -1076,24 +1382,44 @@ function handleInventoryAction(playerId, action) {
       }
     }
 
-    lootItem.items.splice(action.itemIndex, 1);
-    if (lootItem.items.length === 0) {
+    container.items.splice(action.itemIndex, 1);
+    if (lootItem && lootItem.items.length === 0) {
       loot = loot.filter(l => l.id !== lootItem.id);
     }
   } else if (action.type === 'equip') {
-    if (action.from === 'inventory' && action.slot !== undefined) {
-      const weaponId = player.inventory[action.slot];
-      if (weaponId) {
-        const temp = player.equippedWeapon;
-        player.equippedWeapon = weaponId;
-        player.inventory[action.slot] = temp;
-        player.ammo = WEAPONS[weaponId].magSize;
-      }
+    let fromItem = null;
+    let fromCrate = null;
+    if (action.from === 'inventory' && action.fromSlot !== undefined) {
+      fromItem = player.inventory[action.fromSlot];
     } else if (action.from === 'secondary') {
-      const temp = player.equippedWeapon;
-      player.equippedWeapon = player.secondaryWeapon;
+      fromItem = player.secondaryWeapon;
+    } else if (action.from === 'crate') {
+      if (action.fromCrateId) {
+        fromCrate = crates.find(c => c.id === action.fromCrateId);
+      } else {
+        fromCrate = isNearCrateServer(playerId);
+      }
+      if (fromCrate && fromCrate.items[action.fromSlot]) {
+        fromItem = fromCrate.items[action.fromSlot];
+      }
+    } else if (action.from === 'stash' && action.fromSlot !== undefined) {
+      fromItem = player.stash[action.fromSlot];
+    }
+
+    if (!fromItem) return;
+
+    const temp = player.equippedWeapon;
+    player.equippedWeapon = fromItem.weaponId;
+    player.ammo = WEAPONS[fromItem.weaponId].magSize;
+
+    if (action.from === 'inventory' && action.fromSlot !== undefined) {
+      player.inventory[action.fromSlot] = temp;
+    } else if (action.from === 'secondary') {
       player.secondaryWeapon = temp;
-      player.ammo = player.equippedWeapon ? WEAPONS[player.equippedWeapon].magSize : 0;
+    } else if (action.from === 'crate' && fromCrate) {
+      fromCrate.items.splice(action.fromSlot, 1);
+    } else if (action.from === 'stash' && action.fromSlot !== undefined) {
+      player.stash.splice(action.fromSlot, 1);
     }
   } else if (action.type === 'stash') {
     if (isInBase(playerId, player.x, player.y)) {
@@ -1123,6 +1449,153 @@ function handleInventoryAction(playerId, action) {
     } else if (action.from === 'inventory' && action.slot !== undefined) {
       loot.push(createLoot(player.x, player.y, [{ type: 'weapon', weaponId: player.inventory[action.slot] }]));
       player.inventory.splice(action.slot, 1);
+    }
+  } else if (action.type === 'move') {
+    let fromItem = null;
+    let fromCrate = null;
+    if (action.from === 'inventory' && action.fromSlot !== undefined) {
+      fromItem = player.inventory[action.fromSlot];
+    } else if (action.from === 'equipped') {
+      fromItem = player.equippedWeapon;
+    } else if (action.from === 'secondary') {
+      fromItem = player.secondaryWeapon;
+    } else if (action.from === 'stash' && action.fromSlot !== undefined) {
+      fromItem = player.stash[action.fromSlot];
+    } else if (action.from === 'crate') {
+      if (action.fromCrateId) {
+        fromCrate = crates.find(c => c.id === action.fromCrateId);
+      } else {
+        fromCrate = isNearCrateServer(playerId);
+      }
+      if (fromCrate && fromCrate.items[action.fromSlot]) {
+        fromItem = fromCrate.items[action.fromSlot];
+      }
+    }
+
+    if (!fromItem) return;
+
+    if (action.to === 'inventory' && action.toSlot !== undefined) {
+      if (fromItem.type === 'bandage') {
+        if (player.bandages < 5) player.bandages++;
+      } else {
+        player.inventory[action.toSlot] = fromItem.weaponId;
+      }
+    } else if (action.to === 'stash' && action.toSlot !== undefined) {
+      if (isInBase(playerId, player.x, player.y)) {
+        player.stash[action.toSlot] = WEAPONS[fromItem.weaponId];
+      }
+    } else if (action.to === 'crate') {
+      const crate = isNearCrateServer(playerId);
+      if (crate) {
+        crate.items[action.toSlot] = fromItem;
+      }
+    }
+
+    if (action.from === 'inventory' && action.fromSlot !== undefined) {
+      player.inventory.splice(action.fromSlot, 1);
+    } else if (action.from === 'equipped') {
+      player.equippedWeapon = null;
+      player.ammo = 0;
+    } else if (action.from === 'secondary') {
+      player.secondaryWeapon = null;
+    } else if (action.from === 'stash' && action.fromSlot !== undefined) {
+      player.stash.splice(action.fromSlot, 1);
+    } else if (action.from === 'crate' && fromCrate) {
+      fromCrate.items.splice(action.fromSlot, 1);
+    }
+  } else if (action.type === 'swap') {
+    let fromItem = null;
+    let fromCrate = null;
+    if (action.from === 'inventory' && action.fromSlot !== undefined) {
+      fromItem = player.inventory[action.fromSlot];
+    } else if (action.from === 'equipped') {
+      fromItem = player.equippedWeapon;
+    } else if (action.from === 'secondary') {
+      fromItem = player.secondaryWeapon;
+    } else if (action.from === 'stash' && action.fromSlot !== undefined) {
+      fromItem = player.stash[action.fromSlot];
+    } else if (action.from === 'crate') {
+      if (action.fromCrateId) {
+        fromCrate = crates.find(c => c.id === action.fromCrateId);
+      } else {
+        fromCrate = isNearCrateServer(playerId);
+      }
+      if (fromCrate && fromCrate.items[action.fromSlot]) {
+        fromItem = fromCrate.items[action.fromSlot];
+      }
+    }
+
+    let toItem = null;
+    let toCrate = null;
+    if (action.to === 'inventory' && action.toSlot !== undefined) {
+      toItem = player.inventory[action.toSlot];
+    } else if (action.to === 'stash' && action.toSlot !== undefined) {
+      toItem = player.stash[action.toSlot];
+    } else if (action.to === 'crate') {
+      toCrate = isNearCrateServer(playerId);
+      if (toCrate && toCrate.items[action.toSlot]) {
+        toItem = toCrate.items[action.toSlot];
+      }
+    }
+
+    if (!fromItem || !toItem) return;
+
+    if (action.to === 'inventory' && action.toSlot !== undefined) {
+      player.inventory[action.toSlot] = fromItem.weaponId;
+    } else if (action.to === 'stash' && action.toSlot !== undefined) {
+      if (isInBase(playerId, player.x, player.y)) {
+        player.stash[action.toSlot] = WEAPONS[fromItem.weaponId];
+      }
+    } else if (action.to === 'crate' && toCrate) {
+      toCrate.items[action.toSlot] = fromItem;
+    }
+
+    if (action.from === 'inventory' && action.fromSlot !== undefined) {
+      player.inventory[action.fromSlot] = toItem.weaponId;
+    } else if (action.from === 'equipped') {
+      player.equippedWeapon = toItem.weaponId;
+      player.ammo = WEAPONS[toItem.weaponId].magSize;
+    } else if (action.from === 'secondary') {
+      player.secondaryWeapon = toItem.weaponId;
+    } else if (action.from === 'stash' && action.fromSlot !== undefined) {
+      player.stash[action.fromSlot] = WEAPONS[toItem.weaponId];
+    } else if (action.from === 'crate' && fromCrate) {
+      fromCrate.items[action.fromSlot] = toItem;
+    }
+  } else if (action.type === 'equip_secondary') {
+    let fromItem = null;
+    let fromCrate = null;
+    if (action.from === 'inventory' && action.fromSlot !== undefined) {
+      fromItem = player.inventory[action.fromSlot];
+    } else if (action.from === 'equipped') {
+      fromItem = player.equippedWeapon;
+    } else if (action.from === 'crate') {
+      if (action.fromCrateId) {
+        fromCrate = crates.find(c => c.id === action.fromCrateId);
+      } else {
+        fromCrate = isNearCrateServer(playerId);
+      }
+      if (fromCrate && fromCrate.items[action.fromSlot]) {
+        fromItem = fromCrate.items[action.fromSlot];
+      }
+    } else if (action.from === 'stash' && action.fromSlot !== undefined) {
+      fromItem = player.stash[action.fromSlot];
+    }
+
+    if (!fromItem) return;
+
+    const temp = player.secondaryWeapon;
+    player.secondaryWeapon = fromItem.weaponId;
+
+    if (action.from === 'inventory' && action.fromSlot !== undefined) {
+      player.inventory[action.fromSlot] = temp;
+    } else if (action.from === 'equipped') {
+      player.equippedWeapon = temp;
+      player.ammo = player.equippedWeapon ? WEAPONS[player.equippedWeapon].magSize : 0;
+    } else if (action.from === 'crate' && fromCrate) {
+      fromCrate.items.splice(action.fromSlot, 1);
+    } else if (action.from === 'stash' && action.fromSlot !== undefined) {
+      player.stash.splice(action.fromSlot, 1);
     }
   }
 }
@@ -1171,7 +1644,10 @@ function gameLoop(timestamp) {
       })),
       bullets: bullets,
       loot: loot,
+      crates: crates,
+      rareCases: rareCases,
       airdropState: airdropState,
+      map: map,
       time: timestamp
     };
 

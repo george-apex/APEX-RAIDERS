@@ -62,7 +62,10 @@ let baseId;
 let players = {};
 let bullets = [];
 let loot = [];
+let crates = [];
+let rareCases = [];
 let airdropState = null;
+let map = null;
 
 let cameraX = 0;
 let cameraY = 0;
@@ -76,16 +79,15 @@ let input = {
   right: false,
   shoot: false,
   reload: false,
-  interact: false,
   swap: false,
   heal: false
 };
 
 let localPlayer = null;
-let lootPanelOpen = false;
 let inventoryPanelOpen = false;
-let nearbyLoot = null;
+let nearbyCrate = null;
 let respawnCountdown = 3;
+let selectedItem = null;
 
 function resizeCanvas() {
   canvas.width = window.innerWidth;
@@ -120,7 +122,12 @@ function connect() {
       });
       bullets = data.bullets;
       loot = data.loot;
+      crates = data.crates || [];
+      rareCases = data.rareCases || [];
       airdropState = data.airdropState;
+      if (data.map) {
+        map = data.map;
+      }
     } else if (data.type === 'event') {
       if (data.eventType === 'hitmarker') {
         showHitmarker();
@@ -154,13 +161,11 @@ function sendInput() {
     aimY: aimTileY,
     shoot: input.shoot,
     reload: input.reload,
-    interact: input.interact,
     swap: input.swap,
     heal: input.heal
   }));
 
   input.reload = false;
-  input.interact = false;
   input.swap = false;
   input.heal = false;
 }
@@ -186,12 +191,7 @@ document.addEventListener('keydown', (e) => {
     case 'r':
       input.reload = true;
       break;
-    case 'f':
-      input.interact = true;
-      toggleLootPanel();
-      break;
     case 'e':
-      input.interact = true;
       toggleInventoryPanel();
       break;
     case 'q':
@@ -243,41 +243,12 @@ canvas.addEventListener('mouseup', (e) => {
 
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
-function toggleLootPanel() {
-  if (localPlayer && !localPlayer.dead) {
-    ws.send(JSON.stringify({ type: 'input_state', interact: true }));
-    lootPanelOpen = !lootPanelOpen;
-    document.getElementById('loot-panel').style.display = lootPanelOpen ? 'block' : 'none';
-    if (lootPanelOpen) {
-      updateLootPanel();
-    }
-  }
-}
-
 function toggleInventoryPanel() {
   if (localPlayer && !localPlayer.dead) {
     inventoryPanelOpen = !inventoryPanelOpen;
     document.getElementById('inventory-panel').style.display = inventoryPanelOpen ? 'block' : 'none';
     if (inventoryPanelOpen) {
       updateInventoryPanel();
-    }
-  }
-}
-
-function updateLootPanel() {
-  const lootItems = document.getElementById('loot-items');
-  lootItems.innerHTML = '';
-
-  if (nearbyLoot) {
-    const lootData = loot.find(l => l.id === nearbyLoot);
-    if (lootData) {
-      lootData.items.forEach((item, index) => {
-        const div = document.createElement('div');
-        div.className = `loot-item ${item.type === 'weapon' ? WEAPON_RARITY[item.weaponId] : ''}`;
-        div.textContent = item.type === 'weapon' ? WEAPON_NAMES[item.weaponId] : 'Bandage';
-        div.onclick = () => pickupItem(nearbyLoot, index);
-        lootItems.appendChild(div);
-      });
     }
   }
 }
@@ -292,9 +263,21 @@ function updateInventoryPanel() {
 
   equippedSlot.textContent = localPlayer.equippedWeapon ? WEAPON_NAMES[localPlayer.equippedWeapon] : '-';
   equippedSlot.className = `slot ${localPlayer.equippedWeapon ? WEAPON_RARITY[localPlayer.equippedWeapon] : ''}`;
+  if (selectedItem && selectedItem.location === 'equipped') {
+    equippedSlot.style.outline = '3px solid #f1c40f';
+  } else {
+    equippedSlot.style.outline = '';
+  }
+  equippedSlot.onclick = () => handleSlotClick('equipped', null);
 
   secondarySlot.textContent = localPlayer.secondaryWeapon ? WEAPON_NAMES[localPlayer.secondaryWeapon] : '-';
   secondarySlot.className = `slot ${localPlayer.secondaryWeapon ? WEAPON_RARITY[localPlayer.secondaryWeapon] : ''}`;
+  if (selectedItem && selectedItem.location === 'secondary') {
+    secondarySlot.style.outline = '3px solid #f1c40f';
+  } else {
+    secondarySlot.style.outline = '';
+  }
+  secondarySlot.onclick = () => handleSlotClick('secondary', null);
 
   inventorySlots.innerHTML = '';
   const inventory = localPlayer.inventory || [];
@@ -304,13 +287,40 @@ function updateInventoryPanel() {
     if (inventory[i]) {
       slot.textContent = WEAPON_NAMES[inventory[i]];
       slot.className = `slot ${WEAPON_RARITY[inventory[i]]}`;
-      slot.onclick = () => equipFromInventory(i);
     }
+    if (selectedItem && selectedItem.location === 'inventory' && selectedItem.slot === i) {
+      slot.style.outline = '3px solid #f1c40f';
+    } else {
+      slot.style.outline = '';
+    }
+    slot.onclick = () => handleSlotClick('inventory', i);
     inventorySlots.appendChild(slot);
   }
 
   stashSlots.innerHTML = '';
-  if (isInBase()) {
+  const crate = isNearCrate();
+  if (crate) {
+    const crateItems = crate.items || [];
+    for (let i = 0; i < crateItems.length; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'slot';
+      const item = crateItems[i];
+      if (item.type === 'weapon') {
+        slot.textContent = WEAPON_NAMES[item.weaponId];
+        slot.className = `slot ${WEAPON_RARITY[item.weaponId]}`;
+      } else {
+        slot.textContent = 'Bandage';
+        slot.className = 'slot common';
+      }
+      if (selectedItem && selectedItem.location === 'crate' && selectedItem.slot === i) {
+        slot.style.outline = '3px solid #f1c40f';
+      } else {
+        slot.style.outline = '';
+      }
+      slot.onclick = () => handleSlotClick('crate', i);
+      stashSlots.appendChild(slot);
+    }
+  } else if (isInBase()) {
     const stash = localPlayer.stash || [];
     for (let i = 0; i < 10; i++) {
       const slot = document.createElement('div');
@@ -318,13 +328,111 @@ function updateInventoryPanel() {
       if (stash[i]) {
         slot.textContent = WEAPON_NAMES[stash[i].id];
         slot.className = `slot ${WEAPON_RARITY[stash[i].id]}`;
-        slot.onclick = () => takeFromStash(i);
       }
+      if (selectedItem && selectedItem.location === 'stash' && selectedItem.slot === i) {
+        slot.style.outline = '3px solid #f1c40f';
+      } else {
+        slot.style.outline = '';
+      }
+      slot.onclick = () => handleSlotClick('stash', i);
       stashSlots.appendChild(slot);
     }
   } else {
     stashSlots.innerHTML = '<div style="color: #666; font-size: 10px; text-align: center;">Enter base to access</div>';
   }
+}
+
+function handleSlotClick(location, slot) {
+  if (!selectedItem) {
+    if (location === 'crate') {
+      const crate = isNearCrate();
+      if (crate && crate.items[slot]) {
+        selectedItem = { location, slot, crateId: crate.id, item: crate.items[slot] };
+      }
+    } else if (location === 'stash') {
+      const stash = localPlayer.stash || [];
+      if (stash[slot]) {
+        selectedItem = { location, slot, item: stash[slot] };
+      }
+    } else if (location === 'inventory') {
+      const inventory = localPlayer.inventory || [];
+      if (inventory[slot]) {
+        selectedItem = { location, slot, item: { type: 'weapon', weaponId: inventory[slot] } };
+      }
+    } else if (location === 'equipped' && localPlayer.equippedWeapon) {
+      selectedItem = { location, slot: null, item: { type: 'weapon', weaponId: localPlayer.equippedWeapon } };
+    } else if (location === 'secondary' && localPlayer.secondaryWeapon) {
+      selectedItem = { location, slot: null, item: { type: 'weapon', weaponId: localPlayer.secondaryWeapon } };
+    }
+    updateInventoryPanel();
+    return;
+  }
+
+  if (selectedItem.location === location && selectedItem.slot === slot) {
+    selectedItem = null;
+    updateInventoryPanel();
+    return;
+  }
+
+  if (selectedItem.item.type === 'bandage') {
+    if (location === 'inventory' && !localPlayer.inventory[slot]) {
+      const action = { type: 'move', from: selectedItem.location, fromSlot: selectedItem.slot, fromCrateId: selectedItem.crateId, to: 'inventory', toSlot: slot };
+      console.log('Sending bandage move:', action);
+      ws.send(JSON.stringify({
+        type: 'inventory_action',
+        action: action
+      }));
+    }
+    selectedItem = null;
+    updateInventoryPanel();
+    return;
+  }
+
+  if (location === 'crate') {
+    const crate = isNearCrate();
+    if (crate && !crate.items[slot]) {
+      const action = { type: 'move', from: selectedItem.location, fromSlot: selectedItem.slot, fromCrateId: selectedItem.crateId, to: 'crate', toSlot: slot };
+      console.log('Sending move to crate:', action);
+      ws.send(JSON.stringify({ type: 'inventory_action', action }));
+    } else if (crate && crate.items[slot]) {
+      const action = { type: 'swap', from: selectedItem.location, fromSlot: selectedItem.slot, fromCrateId: selectedItem.crateId, to: 'crate', toSlot: slot };
+      console.log('Sending swap with crate:', action);
+      ws.send(JSON.stringify({ type: 'inventory_action', action }));
+    }
+  } else if (location === 'stash') {
+    const stash = localPlayer.stash || [];
+    if (!stash[slot]) {
+      const action = { type: 'move', from: selectedItem.location, fromSlot: selectedItem.slot, fromCrateId: selectedItem.crateId, to: 'stash', toSlot: slot };
+      console.log('Sending move to stash:', action);
+      ws.send(JSON.stringify({ type: 'inventory_action', action }));
+    } else {
+      const action = { type: 'swap', from: selectedItem.location, fromSlot: selectedItem.slot, fromCrateId: selectedItem.crateId, to: 'stash', toSlot: slot };
+      console.log('Sending swap with stash:', action);
+      ws.send(JSON.stringify({ type: 'inventory_action', action }));
+    }
+  } else if (location === 'inventory') {
+    const inventory = localPlayer.inventory || [];
+    if (!inventory[slot]) {
+      const action = { type: 'move', from: selectedItem.location, fromSlot: selectedItem.slot, fromCrateId: selectedItem.crateId, to: 'inventory', toSlot: slot };
+      console.log('Sending move to inventory:', action);
+      ws.send(JSON.stringify({ type: 'inventory_action', action }));
+    } else {
+      const action = { type: 'swap', from: selectedItem.location, fromSlot: selectedItem.slot, fromCrateId: selectedItem.crateId, to: 'inventory', toSlot: slot };
+      console.log('Sending swap with inventory:', action);
+      ws.send(JSON.stringify({ type: 'inventory_action', action }));
+    }
+  } else if (location === 'equipped') {
+    const action = { type: 'equip', from: selectedItem.location, fromSlot: selectedItem.slot, fromCrateId: selectedItem.crateId };
+    console.log('Sending equip:', action);
+    ws.send(JSON.stringify({ type: 'inventory_action', action }));
+  } else if (location === 'secondary') {
+    const action = { type: 'equip_secondary', from: selectedItem.location, fromSlot: selectedItem.slot, fromCrateId: selectedItem.crateId };
+    console.log('Sending equip_secondary:', action);
+    ws.send(JSON.stringify({ type: 'inventory_action', action }));
+  }
+
+  selectedItem = null;
+  updateInventoryPanel();
 }
 
 function isInBase() {
@@ -340,12 +448,21 @@ function isInBase() {
          localPlayer.y >= base.y && localPlayer.y < base.y + base.h;
 }
 
-function pickupItem(lootId, itemIndex) {
-  ws.send(JSON.stringify({
-    type: 'inventory_action',
-    action: { type: 'pickup', lootId, itemIndex }
-  }));
-  updateLootPanel();
+function isNearCrate() {
+  if (!localPlayer) return null;
+  for (const crate of crates) {
+    const dist = Math.sqrt((localPlayer.x - crate.x) ** 2 + (localPlayer.y - crate.y) ** 2);
+    if (dist < 2) {
+      return crate;
+    }
+  }
+  for (const rareCase of rareCases) {
+    const dist = Math.sqrt((localPlayer.x - rareCase.x) ** 2 + (localPlayer.y - rareCase.y) ** 2);
+    if (dist < 2) {
+      return rareCase;
+    }
+  }
+  return null;
 }
 
 function equipFromInventory(slot) {
@@ -368,6 +485,14 @@ function takeFromStash(slot) {
   ws.send(JSON.stringify({
     type: 'inventory_action',
     action: { type: 'stash', from: 'stash', slot }
+  }));
+  updateInventoryPanel();
+}
+
+function takeFromCrate(crateId, itemIndex) {
+  ws.send(JSON.stringify({
+    type: 'inventory_action',
+    action: { type: 'pickup', lootId: crateId, itemIndex }
   }));
   updateInventoryPanel();
 }
@@ -436,29 +561,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
-
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'g' && lootPanelOpen) {
-    quickEquip();
-  }
-});
-
-function quickEquip() {
-  if (!nearbyLoot) return;
-  const lootData = loot.find(l => l.id === nearbyLoot);
-  if (!lootData) return;
-
-  const weaponItem = lootData.items.find(item => item.type === 'weapon');
-  const bandageItem = lootData.items.find(item => item.type === 'bandage');
-
-  if (weaponItem && !localPlayer.equippedWeapon) {
-    const index = lootData.items.indexOf(weaponItem);
-    pickupItem(nearbyLoot, index);
-  } else if (bandageItem && localPlayer.bandages < 5) {
-    const index = lootData.items.indexOf(bandageItem);
-    pickupItem(nearbyLoot, index);
-  }
-}
 
 function updateCamera() {
   if (!localPlayer) return;
@@ -726,59 +828,10 @@ function renderTile(x, y, screenX, screenY) {
 }
 
 function getTileType(x, y) {
-  const bases = [
-    { x: 8, y: 8, w: 4, h: 4, doorX: 9, doorY: 12 },
-    { x: 112, y: 8, w: 4, h: 4, doorX: 113, doorY: 12 },
-    { x: 8, y: 112, w: 4, h: 4, doorX: 9, doorY: 111 },
-    { x: 112, y: 112, w: 4, h: 4, doorX: 113, doorY: 111 }
-  ];
-
-  for (const base of bases) {
-    if (x >= base.x && x < base.x + base.w && y >= base.y && y < base.y + base.h) {
-      return 9;
-    }
-    if (x === base.doorX && y === base.doorY) {
-      return 9;
-    }
+  if (!map || !map[y] || map[y][x] === undefined) {
+    return 0;
   }
-
-  if (x === 62 || y === 62) {
-    const bridgePositions = [
-      { x: 62, y: 30 }, { x: 62, y: 31 },
-      { x: 62, y: 93 }, { x: 62, y: 94 },
-      { x: 30, y: 62 }, { x: 31, y: 62 },
-      { x: 93, y: 62 }, { x: 94, y: 62 }
-    ];
-    const isBridge = bridgePositions.some(pos => pos.x === x && pos.y === y);
-    if (isBridge) {
-      return 8;
-    }
-    return 7;
-  }
-
-  const ruinPositions = [
-    { x: 20, y: 20, w: 6, h: 6 },
-    { x: 98, y: 20, w: 6, h: 6 },
-    { x: 20, y: 98, w: 6, h: 6 },
-    { x: 98, y: 98, w: 6, h: 6 },
-    { x: 50, y: 50, w: 8, h: 8 },
-    { x: 66, y: 50, w: 8, h: 8 },
-    { x: 50, y: 66, w: 8, h: 8 },
-    { x: 66, y: 66, w: 8, h: 8 }
-  ];
-
-  for (const ruin of ruinPositions) {
-    if (x >= ruin.x && x < ruin.x + ruin.w && y >= ruin.y && y < ruin.y + ruin.h) {
-      return 1;
-    }
-  }
-
-  const seed = (x * 374761393 + y * 668265263) % 1000;
-  if (seed < 80) return 2;
-  if (seed >= 80 && seed < 130) return 4;
-  if (seed >= 130 && seed < 170) return 3;
-
-  return 0;
+  return map[y][x];
 }
 
 function renderPlayers() {
@@ -879,6 +932,43 @@ function renderLoot() {
       ctx.fillRect(screenX + 3, screenY + 3, TILE_SIZE - 6, TILE_SIZE - 6);
       ctx.shadowBlur = 0;
     }
+  }
+
+  for (const crate of crates) {
+    const screenX = crate.x * TILE_SIZE - cameraX;
+    const screenY = crate.y * TILE_SIZE - cameraY;
+
+    if (screenX < -TILE_SIZE || screenX > canvas.width + TILE_SIZE ||
+        screenY < -TILE_SIZE || screenY > canvas.height + TILE_SIZE) {
+      continue;
+    }
+
+    ctx.fillStyle = '#8B4513';
+    ctx.fillRect(screenX + 2, screenY + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+    ctx.strokeStyle = '#5D3A1A';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(screenX + 2, screenY + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+    ctx.fillStyle = '#A0522D';
+    ctx.fillRect(screenX + 8, screenY + 8, TILE_SIZE - 16, TILE_SIZE - 16);
+  }
+
+  for (const rareCase of rareCases) {
+    const screenX = rareCase.x * TILE_SIZE - cameraX;
+    const screenY = rareCase.y * TILE_SIZE - cameraY;
+
+    if (screenX < -TILE_SIZE || screenX > canvas.width + TILE_SIZE ||
+        screenY < -TILE_SIZE || screenY > canvas.height + TILE_SIZE) {
+      continue;
+    }
+
+    ctx.fillStyle = '#3498DB';
+    ctx.shadowColor = '#3498DB';
+    ctx.shadowBlur = 10;
+    ctx.fillRect(screenX + 1, screenY + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(screenX + 1, screenY + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+    ctx.shadowBlur = 0;
   }
 }
 
